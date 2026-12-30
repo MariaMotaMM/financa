@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1a73e8" />
+  <title>FinançasBot — Controle Financeiro Completo</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1a73e8;
+      --primary-dark: #1557b0;
+      --green: #16a34a;
+      --red: #dc2626;
+      --orange: #d97706;
+      --purple: #7c3aed;
+      --border: #e2e8f0;
+      --sidebar-w: 240px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .auth-wrap { max-width: 440px; margin: 28px auto; padding: 0 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .brand-icon {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: var(--primary); color: #fff;
+      display: grid; place-items: center; font-weight: 800; font-size: 17px;
+    }
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: var(--sidebar-w); background: #fff; border-right: 1px solid var(--border);
+      padding: 16px 12px; display: flex; flex-direction: column; gap: 4px;
+      position: fixed; top: 0; left: 0; bottom: 0; z-index: 40; transition: transform 0.2s ease;
+    }
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.4); z-index: 35;
+    }
+    .sidebar-overlay.open { display: block; }
+    .side-btn {
+      width: 100%; text-align: left; background: transparent; color: var(--muted);
+      border: none; border-radius: 10px; padding: 10px 12px; font-size: 14px;
+      font-weight: 600; cursor: pointer; margin: 0; display: flex; align-items: center; gap: 10px;
+    }
+    .side-btn:hover { background: #f1f5f9; color: var(--text); }
+    .side-btn.active { background: #eff6ff; color: var(--primary); }
+    .main { flex: 1; margin-left: var(--sidebar-w); padding: 16px; max-width: 980px; width: 100%; }
+    .mobile-menu-btn {
+      display: none; width: auto; margin: 0; padding: 8px 12px;
+      background: #0f172a; color: #fff; border-radius: 10px; font-size: 18px;
+    }
+    @media (max-width: 820px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+      .mobile-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+    }
+    .card {
+      background: var(--card); border-radius: 16px; padding: 18px; margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.05); border: 1px solid var(--border);
+    }
+    h1, h2, h3 { margin: 0 0 10px; }
+    p { margin: 0 0 10px; }
+    label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 600; }
+    input, select, button {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--border); font-size: 15px; margin-bottom: 10px; font-family: inherit;
+    }
+    input[type="color"] { padding: 4px; height: 42px; cursor: pointer; }
+    button {
+      background: var(--primary); color: #fff; font-weight: 600;
+      border: none; cursor: pointer; transition: background 0.15s ease;
+    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.secondary:hover { background: #cbd5e1; }
+    button.demo { background: var(--green); color: #fff; }
+    button.demo:hover { background: #15803d; }
+    button.danger { background: #fee2e2; color: #b91c1c; }
+    button.small { padding: 6px 10px; font-size: 12px; width: auto; margin: 0; border-radius: 8px; }
+    .link-btn { background: transparent; color: var(--primary); font-size: 13px; padding: 4px; margin: 0 0 8px; text-align: center; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid-phone { display: grid; grid-template-columns: 1.4fr 0.7fr 1.2fr; gap: 8px; }
+    @media (max-width: 600px) {
+      .grid, .grid-3 { grid-template-columns: 1fr; }
+      .grid-phone { grid-template-columns: 1fr 1fr; }
+    }
+    .stat { padding: 12px; border-radius: 12px; background: #f8fafc; border: 1px solid var(--border); }
+    .stat small { color: var(--muted); display: block; margin-bottom: 4px; font-size: 12px; }
+    .stat strong { font-size: 18px; }
+    .row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .row:last-child { border-bottom: none; }
+    .badge {
+      font-size: 11px; padding: 3px 8px; border-radius: 99px; font-weight: 700;
+      background: #e2e8f0; color: #334155; display: inline-block;
+    }
+    .badge.pago { background: #dcfce7; color: #166534; }
+    .badge.pendente { background: #fef3c7; color: #92400e; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px; background: #fff; padding: 10px 14px;
+      border-radius: 14px; border: 1px solid var(--border);
+    }
+    .month-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 14px; background: #fff; padding: 8px 12px;
+      border-radius: 12px; border: 1px solid var(--border);
+    }
+    .month-bar button { width: auto; margin: 0; padding: 7px 12px; }
+    .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .pill-btn {
+      width: auto; margin: 0; padding: 6px 12px; font-size: 12px;
+      border-radius: 99px; background: #f1f5f9; color: var(--text); border: 1px solid var(--border);
+    }
+    .pill-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .progress-bg { width: 100%; height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 6px 0 10px; }
+    .progress-fill { height: 100%; border-radius: 99px; }
+    .chart-wrap { position: relative; height: 240px; width: 100%; margin-top: 8px; }
+    .fb-bar-row { margin-bottom: 8px; }
+    .fb-bar-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; }
+    .fb-bar-track { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .fb-bar-fill { height: 100%; border-radius: 99px; }
+    .preview-box {
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+      border-radius: 12px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
+    }
+    .chat-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; max-height: 260px; overflow-y: auto; margin-bottom: 10px; font-size: 14px;
+    }
+    .msg { margin-bottom: 8px; white-space: pre-wrap; line-height: 1.4; }
+    .msg.user { text-align: right; color: var(--primary); font-weight: 600; }
+    .msg.bot {
+      text-align: left; color: var(--text); background: #fff;
+      padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 99px;
+      font-size: 13px; font-weight: 600; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <div id="auth-view" class="auth-wrap">
+    <div class="card">
+      <div class="brand">
+        <div class="brand-icon">R$</div>
+        <div>
+          <h2 id="auth-title" style="margin:0;">Entrar no FinançasBot</h2>
+          <div class="muted">Controle financeiro completo</div>
+        </div>
+      </div>
+
+      <div id="login-register-box">
+        <div id="register-fields" class="hidden">
+          <label for="auth-name">Seu nome</label>
+          <input id="auth-name" placeholder="Ex: Maria Clara" />
+
+          <label>País e WhatsApp</label>
+          <div class="grid-phone">
+            <select id="auth-country" onchange="onCountryChange('auth')">
+              <option value="+55">🇧🇷 Brasil (+55)</option>
+              <option value="+351">🇵🇹 Portugal (+351)</option>
+              <option value="+1">🇺🇸 EUA/Canadá (+1)</option>
+              <option value="+34">🇪🇸 Espanha (+34)</option>
+              <option value="+44">🇬🇧 Reino Unido (+44)</option>
+              <option value="+54">🇦🇷 Argentina (+54)</option>
+            </select>
+            <input id="auth-area" placeholder="Área (71)" maxlength="4" oninput="saveLastArea(this.value)" />
+            <input id="auth-phone" placeholder="99999-9999" />
+          </div>
+        </div>
+
+        <label for="auth-email">E-mail</label>
+        <input id="auth-email" type="email" placeholder="seu@email.com" />
+
+        <label for="auth-password">Senha</label>
+        <input id="auth-password" type="password" placeholder="Mínimo 4 caracteres" onkeydown="if(event.key==='Enter') submitAuth()" />
+
+        <button id="auth-submit" onclick="submitAuth()">Entrar</button>
+        <button class="demo" onclick="loginDemo()">Entrar como Demonstração</button>
+        <button class="secondary" onclick="toggleAuthMode()" id="auth-toggle">Criar nova conta</button>
+        <button class="link-btn" onclick="showForgot(true)">Esqueci minha senha</button>
+      </div>
+
+      <div id="forgot-box" class="hidden">
+        <p class="muted">Informe o e-mail cadastrado e defina uma nova senha.</p>
+        <label for="forgot-email">E-mail cadastrado</label>
+        <input id="forgot-email" type="email" placeholder="seu@email.com" />
+        <label for="forgot-newpass">Nova senha</label>
+        <input id="forgot-newpass" type="password" placeholder="Mínimo 4 caracteres" />
+        <button onclick="resetPassword()">Redefinir senha</button>
+        <button class="secondary" onclick="showForgot(false)">Voltar ao login</button>
+      </div>
+
+      <p id="auth-error" style="color:var(--red); font-size:13px; margin:6px 0 0;"></p>
+    </div>
+  </div>
+
+  <div id="app-view" class="layout hidden">
+    <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleSidebar(false)"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="brand" style="padding: 4px 8px 12px; border-bottom: 1px solid var(--border); margin-bottom: 8px;">
+        <div class="brand-icon" style="width:34px; height:34px; font-size:15px;">R$</div>
+        <div>
+          <strong style="font-size:15px;">FinançasBot</strong>
+          <div class="muted" style="font-size:11px;">Menu principal</div>
+        </div>
+      </div>
+      <button class="side-btn active" data-tab="home" onclick="showTab('home', this)">🏠 Resumo</button>
+      <button class="side-btn" data-tab="add" onclick="showTab('add', this)">➕ Lançar</button>
+      <button class="side-btn" data-tab="charts" onclick="showTab('charts', this)">📊 Gráficos</button>
+      <button class="side-btn" data-tab="accounts" onclick="showTab('accounts', this)">🏦 Contas</button>
+      <button class="side-btn" data-tab="cards" onclick="showTab('cards', this)">💳 Cartões</button>
+      <button class="side-btn" data-tab="goals" onclick="showTab('goals', this)">🎯 Metas / Poupança</button>
+      <button class="side-btn" data-tab="categories" onclick="showTab('categories', this)">🏷️ Categorias</button>
+      <button class="side-btn" data-tab="bot" onclick="showTab('bot', this)">💬 Bot & Perfil</button>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <button class="mobile-menu-btn" onclick="toggleSidebar(true)">☰</button>
+          <div>
+            <strong id="welcome-user" style="font-size:16px;">Olá!</strong>
+            <div class="muted" id="wa-label" style="font-size:12px;">WhatsApp não informado</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="secondary small" onclick="exportBackup()">Backup</button>
+          <button class="secondary small" onclick="logout()">Sair</button>
+        </div>
+      </div>
+
+      <div class="month-bar">
+        <button class="secondary" onclick="changeMonth(-1)">◀ Anterior</button>
+        <strong id="month-label">--/----</strong>
+        <button class="secondary" onclick="changeMonth(1)">Próximo ▶</button>
+      </div>
+
+      <div id="tab-home">
+        <div class="card">
+          <small class="muted">Saldo livre previsto no mês</small>
+          <h1 id="stat-balance" style="margin:4px 0 12px; font-size:28px;">R$ 0,00</h1>
+          <div class="grid">
+            <div class="stat"><small>Receitas</small><strong id="stat-income" style="color:var(--green)">R$ 0,00</strong></div>
+            <div class="stat"><small>Gastos mensais</small><strong id="stat-expense" style="color:var(--red)">R$ 0,00</strong></div>
+            <div class="stat"><small>Cartões (mês)</small><strong id="stat-card" style="color:var(--purple)">R$ 0,00</strong></div>
+            <div class="stat"><small>Futuros + Poupança</small><strong id="stat-fut-sav" style="color:var(--orange)">R$ 0,00</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h3 style="margin:0;">Lançamentos do mês</h3>
+            <div class="pill-row" style="margin:0;">
+              <button class="pill-btn active" id="flt-all" onclick="setFilter('all')">Todos (0)</button>
+              <button class="pill-btn" id="flt-pendente" onclick="setFilter('pendente')">Pendentes (0)</button>
+              <button class="pill-btn" id="flt-pago" onclick="setFilter('pago')">Pagos (0)</button>
+            </div>
+          </div>
+          <div id="tx-list"></div>
+        </div>
+      </div>
+
+      <div id="tab-add" class="hidden">
+        <div class="card">
+          <h3>Novo lançamento</h3>
+          <label for="tx-type">Tipo</label>
+          <select id="tx-type" onchange="updateFormFields()">
+            <option value="expense">Gasto mensal (Pix / Débito / Dinheiro / Boleto)</option>
+            <option value="card">Compra no cartão de crédito (com parcelas)</option>
+            <option value="income">Receita / Pix recebido / Salário</option>
+            <option value="future">Pagamento futuro fora do cartão</option>
+            <option value="saving">Guardar na Poupança / Meta</option>
+          </select>
+
+          <div class="grid">
+            <div>
+              <label for="tx-cat">Categoria</label>
+              <select id="tx-cat"></select>
+            </div>
+            <div>
+              <label for="tx-amount">Valor total (R$)</label>
+              <input id="tx-amount" type="number" step="0.01" placeholder="Ex: 540.00" oninput="updateInstallmentPreview()" />
+            </div>
+          </div>
+
+          <label for="tx-desc">Descrição / O que foi (opcional)</label>
+          <input id="tx-desc" placeholder="Ex: Camisa preta, compras do mês..." />
+
+          <label for="tx-location">Onde / Loja / Local *</label>
+          <input id="tx-location" placeholder="Ex: Renner, Atacadão, Pix João..." required />
+
+          <div id="payment-fields">
+            <div class="grid">
+              <div>
+                <label for="tx-method">Forma de pagamento</label>
+                <select id="tx-method">
+                  <option value="Pix">Pix</option>
+                  <option value="Débito">Débito</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                  <option value="Boleto">Boleto</option>
+                </select>
+              </div>
+              <div>
+                <label for="tx-account">Conta bancária</label>
+                <select id="tx-account"></select>
+              </div>
+            </div>
+          </div>
+
+          <div id="card-fields" class="hidden">
+            <div class="grid">
+              <div>
+                <label for="tx-card">Cartão de crédito</label>
+                <select id="tx-card" onchange="updateInstallmentPreview()"></select>
+              </div>
+              <div>
+                <label for="tx-installments">Parcelas</label>
+                <input id="tx-installments" type="number" min="1" value="1" oninput="updateInstallmentPreview()" />
+              </div>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-bottom:10px;">
+              <input id="tx-auto-rollover" type="checkbox" checked style="width:auto; margin:0;" onchange="updateInstallmentPreview()" />
+              <span>Jogar automaticamente para o mês seguinte se já passou do fechamento</span>
+            </label>
+            <div id="inst-preview" class="preview-box">Informe o valor total e as parcelas para ver o valor mensal.</div>
+          </div>
+
+          <div id="future-fields" class="hidden">
+            <label for="tx-due">Data de vencimento</label>
+            <input id="tx-due" type="date" />
+          </div>
+
+          <div id="saving-fields" class="hidden">
+            <label for="tx-goal">Meta / Poupança</label>
+            <select id="tx-goal"></select>
+          </div>
+
+          <button onclick="saveTransaction()">Salvar lançamento</button>
+        </div>
+      </div>
+
+      <div id="tab-charts" class="hidden">
+        <div class="card">
+          <h3>Com o que mais gastei (Categorias)</h3>
+          <div class="chart-wrap"><canvas id="chart-cat"></canvas></div>
+          <div id="fb-cat"></div>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <h3>Formas de pagamento</h3>
+            <div class="chart-wrap"><canvas id="chart-method"></canvas></div>
+            <div id="fb-method"></div>
+          </div>
+          <div class="card">
+            <h3>Distribuição do mês</h3>
+            <div class="chart-wrap"><canvas id="chart-pie"></canvas></div>
+            <div id="fb-pie"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Gastos por cartão de crédito</h3>
+          <div class="chart-wrap"><canvas id="chart-cards"></canvas></div>
+          <div id="fb-cards"></div>
+        </div>
+        <div class="card">
+          <h3>Evolução (Receitas vs Saídas — 6 meses)</h3>
+          <div class="chart-wrap"><canvas id="chart-months"></canvas></div>
+          <div id="fb-months"></div>
+        </div>
+      </div>
+
+      <div id="tab-accounts" class="hidden">
+        <div class="card">
+          <h3>Minhas Contas Bancárias</h3>
+          <div id="accounts-list"></div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+          <label>Nova conta</label>
+          <div class="grid-3">
+            <input id="new-acc-name" placeholder="Ex: Nubank, Inter" />
+            <input id="new-acc-bal" type="number" step="0.01" placeholder="Saldo inicial (R$)" />
+            <input id="new-acc-color" type="color" value="#820ad1" />
+          </div>
+          <button onclick="addAccount()">Adicionar conta</button>
+        </div>
+
+        <div class="card">
+          <h3>Transferência entre minhas contas</h3>
+          <div class="grid-3">
+            <select id="tr-from"></select>
+            <select id="tr-to"></select>
+            <input id="tr-amount" type="number" step="0.01" placeholder="Valor (R$)" />
+          </div>
+          <button class="secondary" onclick="doTransfer()">Transferir</button>
+        </div>
+      </div>
+
+      <div id="tab-cards" class="hidden">
+        <div class="card">
+          <h3>Meus Cartões de Crédito</h3>
+          <div id="cards-list"></div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+          <label>Novo cartão</label>
+          <div class="grid-3">
+            <input id="new-card-name" placeholder="Ex: Nubank, Inter" />
+            <input id="new-card-limit" type="number" step="0.01" placeholder="Limite (R$)" />
+            <input id="new-card-color" type="color" value="#7c3aed" />
+          </div>
+          <div class="grid">
+            <input id="new-card-close" type="number" min="1" max="31" value="5" placeholder="Dia fechamento" />
+            <input id="new-card-due" type="number" min="1" max="31" value="12" placeholder="Dia vencimento" />
+          </div>
+          <button onclick="addCard()">Adicionar cartão</button>
+        </div>
+      </div>
+
+      <div id="tab-goals" class="hidden">
+        <div class="card">
+          <h3>Metas / Poupança</h3>
+          <p class="muted">Nada é movido sem você digitar um valor exato. Você também pode vincular ou trocar o banco de cada meta.</p>
+          <div id="goals-list"></div>
+        </div>
+        <div class="card">
+          <h3>Criar Nova Meta</h3>
+          <label for="new-goal-name">Nome da meta</label>
+          <input id="new-goal-name" placeholder="Ex: Reserva de Emergência, Viagem" />
+          <div class="grid-3">
+            <input id="new-goal-target" type="number" step="0.01" placeholder="Objetivo (R$)" />
+            <select id="new-goal-acc"></select>
+            <input id="new-goal-color" type="color" value="#16a34a" />
+          </div>
+          <button onclick="addGoal()">Criar meta</button>
+        </div>
+      </div>
+
+      <div id="tab-categories" class="hidden">
+        <div class="card">
+          <h3>Categorias / Descrições Favoritas</h3>
+          <div id="cats-list" class="pill-row"></div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:14px 0;" />
+          <label>Nova categoria</label>
+          <div class="grid">
+            <input id="new-cat-name" placeholder="Ex: Roupa, Lazer, Mercado" />
+            <input id="new-cat-color" type="color" value="#e11d48" />
+          </div>
+          <button onclick="addCategory()">Adicionar categoria</button>
+        </div>
+      </div>
+
+      <div id="tab-bot" class="hidden">
+        <div class="card">
+          <h3>Meu WhatsApp</h3>
+          <div class="grid-phone">
+            <select id="prof-country" onchange="onCountryChange('prof')">
+              <option value="+55">🇧🇷 Brasil (+55)</option>
+              <option value="+351">🇵🇹 Portugal (+351)</option>
+              <option value="+1">🇺🇸 EUA/Canadá (+1)</option>
+              <option value="+34">🇪🇸 Espanha (+34)</option>
+              <option value="+44">🇬🇧 Reino Unido (+44)</option>
+              <option value="+54">🇦🇷 Argentina (+54)</option>
+            </select>
+            <input id="prof-area" placeholder="Área" maxlength="4" />
+            <input id="prof-phone" placeholder="99999-9999" />
+          </div>
+          <button class="secondary" onclick="saveProfilePhone()">Salvar WhatsApp</button>
+        </div>
+
+        <div class="card">
+          <h3>Simulador do Bot WhatsApp (local)</h3>
+          <div class="pill-row">
+            <button class="pill-btn" onclick="quickBot('ajuda')">ajuda</button>
+            <button class="pill-btn" onclick="quickBot('resumo')">resumo</button>
+            <button class="pill-btn" onclick="quickBot('pix 50 Nubank mercado')">pix 50 Nubank mercado</button>
+            <button class="pill-btn" onclick="quickBot('cartao Nubank 300 3x fone')">cartao Nubank 300 3x fone</button>
+          </div>
+          <div class="chat-box" id="bot-chat">
+            <div class="msg bot">Olá! Envie <strong>ajuda</strong> para ver os comandos disponíveis.</div>
+          </div>
+          <input id="bot-input" placeholder="Ex: pix 45 Nubank lanche" onkeydown="if(event.key==='Enter') sendBot()" />
+          <button onclick="sendBot()">Enviar para o Bot</button>
+        </div>
+
+        <div class="card">
+          <h3>Backup dos dados (JSON)</h3>
+          <div class="grid">
+            <button class="secondary" onclick="exportBackup()">Exportar JSON</button>
+            <button class="secondary" onclick="document.getElementById('import-file').click()">Importar JSON</button>
+          </div>
+          <input id="import-file" type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const DB_KEY = 'financasbot_db_v4';
+    const SESSION_KEY = 'financasbot_session_v4';
+    const LAST_COUNTRY_KEY = 'financasbot_last_country';
+    const LAST_AREA_KEY = 'financasbot_last_area';
+
+    const memStore = {};
+    const safeStorage = {
+      get(k) { try { return localStorage.getItem(k); } catch { return memStore[k] || null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch { memStore[k] = v; } },
+      remove(k) { try { localStorage.removeItem(k); } catch { delete memStore[k]; } }
+    };
+
+    let isRegister = false;
+    let statusFilter = 'all';
+    const now = new Date();
+    let curYear = now.getFullYear();
+    let curMonth = now.getMonth() + 1;
+    let charts = {};
+
+    const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function loadDB() {
+      try {
+        return JSON.parse(safeStorage.get(DB_KEY)) || { users: [], accounts: [], cards: [], goals: [], categories: [], transactions: [] };
+      } catch {
+        return { users: [], accounts: [], cards: [], goals: [], categories: [], transactions: [] };
+      }
+    }
+
+    function saveDB(db) { safeStorage.set(DB_KEY, JSON.stringify(db)); }
+    function getSessionUser() {
+      const uid = safeStorage.get(SESSION_KEY);
+      if (!uid) return null;
+      return loadDB().users.find(u => u.id === uid) || null;
+    }
+
+    function addMonths(year, month, offset) {
+      const total = (year * 12 + (month - 1)) + offset;
+      return { year: Math.floor(total / 12), month: (total % 12) + 1 };
+    }
+
+    function onCountryChange(prefix) { safeStorage.set(LAST_COUNTRY_KEY, document.getElementById(prefix + '-country').value); }
+    function saveLastArea(val) { safeStorage.set(LAST_AREA_KEY, val.replace(/\D/g, '')); }
+
+    function toggleAuthMode() {
+      isRegister = !isRegister;
+      document.getElementById('auth-title').textContent = isRegister ? 'Criar nova conta' : 'Entrar no FinançasBot';
+      document.getElementById('auth-submit').textContent = isRegister ? 'Cadastrar e entrar' : 'Entrar';
+      document.getElementById('auth-toggle').textContent = isRegister ? 'Já tenho conta' : 'Criar nova conta';
+      document.getElementById('register-fields').classList.toggle('hidden', !isRegister);
+      document.getElementById('auth-error').textContent = '';
+    }
+
+    function showForgot(flag) {
+      document.getElementById('login-register-box').classList.toggle('hidden', flag);
+      document.getElementById('forgot-box').classList.toggle('hidden', !flag);
+      document.getElementById('auth-title').textContent = flag ? 'Recuperar senha' : 'Entrar no FinançasBot';
+      document.getElementById('auth-error').textContent = '';
+    }
+
+    function resetPassword() {
+      const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+      const newPass = document.getElementById('forgot-newpass').value;
+      const err = document.getElementById('auth-error');
+      if (!email || newPass.length < 4) { err.textContent = 'Informe o e-mail e uma nova senha (mín. 4 caracteres).'; return; }
+      const db = loadDB();
+      const user = db.users.find(u => u.email === email);
+      if (!user) { err.textContent = 'E-mail não encontrado.'; return; }
+      user.password = newPass;
+      saveDB(db);
+      showForgot(false);
+      showToast('Senha redefinida com sucesso!');
+    }
+
+    function seedDefaults(db, userId) {
+      const acc1 = 'a_' + Date.now() + '_1';
+      db.accounts.push({ id: acc1, userId, name: 'Nubank', initialBalance: 0, color: '#820ad1' });
+      db.cards.push({ id: 'c_' + Date.now(), userId, name: 'Nubank', limit: 3000, closeDay: 5, dueDay: 12, color: '#820ad1' });
+      db.goals.push({ id: 'g_' + Date.now(), userId, name: 'Reserva de Emergência', target: 5000, current: 0, accountId: acc1, color: '#16a34a' });
+      const cats = [['Mercado', '#ef4444'], ['Transporte', '#f97316'], ['Roupa', '#ec4899'], ['Lazer', '#8b5cf6'], ['Assinatura', '#0ea5e9'], ['Salário', '#16a34a']];
+      cats.forEach(([name, color], i) => db.categories.push({ id: 'cat_' + Date.now() + '_' + i, userId, name, color }));
+    }
+
+    function submitAuth() {
+      const email = document.getElementById('auth-email').value.trim().toLowerCase();
+      const password = document.getElementById('auth-password').value;
+      const err = document.getElementById('auth-error');
+      const db = loadDB();
+
+      if (isRegister) {
+        const name = document.getElementById('auth-name').value.trim();
+        const country = document.getElementById('auth-country').value;
+        const area = document.getElementById('auth-area').value.replace(/\D/g, '');
+        const phone = document.getElementById('auth-phone').value.replace(/\D/g, '');
+        if (!name || !email || password.length < 4) { err.textContent = 'Preencha nome, e-mail e senha (mín. 4 caracteres).'; return; }
+        if (db.users.some(u => u.email === email)) { err.textContent = 'Este e-mail já está cadastrado.'; return; }
+        safeStorage.set(LAST_COUNTRY_KEY, country);
+        if (area) safeStorage.set(LAST_AREA_KEY, area);
+        const userId = 'u_' + Date.now();
+        const user = { id: userId, name, email, password, country, area, phone };
+        db.users.push(user);
+        seedDefaults(db, userId);
+        saveDB(db);
+        safeStorage.set(SESSION_KEY, userId);
+        initApp(user);
+      } else {
+        const user = db.users.find(u => u.email === email && u.password === password);
+        if (!user) { err.textContent = 'E-mail ou senha inválidos.'; return; }
+        safeStorage.set(SESSION_KEY, user.id);
+        initApp(user);
+      }
+    }
+
+    function ensureDemoInstallments(db, uid, y, m) {
+      const groupId = 'demo_inst_renner';
+      const existing = db.transactions.filter(t => t.userId === uid && t.groupId === groupId);
+      if (existing.length >= 3) return;
+      db.transactions = db.transactions.filter(t => !(t.userId === uid && t.groupId === groupId));
+      const totalAmount = 540, n = 3, part = 180;
+      for (let i = 0; i < n; i++) {
+        const ref = addMonths(y, m, i);
+        db.transactions.push({
+          id: 't_d3_' + i, groupId, userId: uid, type: 'card', category: 'Roupa',
+          description: 'Camisa preta e calça', location: 'Renner', method: 'Crédito',
+          cardId: 'crd_nu', instNum: i + 1, instTotal: n, amount: part, totalAmount,
+          year: ref.year, month: ref.month, status: 'pendente'
+        });
+      }
+    }
+
+    function loginDemo() {
+      const db = loadDB();
+      const demoEmail = 'demo@financasbot.com';
+      const uid = 'u_demo';
+      let user = db.users.find(u => u.email === demoEmail);
+      if (!user) {
+        user = { id: uid, name: 'Demonstração', email: demoEmail, password: 'demo', country: '+55', area: '75', phone: '999999999' };
+        db.users.push(user);
+        db.accounts.push(
+          { id: 'acc_nu', userId: uid, name: 'Nubank', initialBalance: 1200, color: '#820ad1' },
+          { id: 'acc_in', userId: uid, name: 'Inter', initialBalance: 2500, color: '#ff7a00' },
+          { id: 'acc_it', userId: uid, name: 'Itaú', initialBalance: 600, color: '#003399' }
+        );
+        db.cards.push(
+          { id: 'crd_nu', userId: uid, name: 'Nubank', limit: 4000, closeDay: 5, dueDay: 12, color: '#820ad1' },
+          { id: 'crd_in', userId: uid, name: 'Inter', limit: 3000, closeDay: 10, dueDay: 18, color: '#ff7a00' }
+        );
+        db.goals.push(
+          { id: 'g_res', userId: uid, name: 'Reserva de Emergência', target: 10000, current: 3200, accountId: 'acc_in', color: '#16a34a' },
+          { id: 'g_via', userId: uid, name: 'Viagem', target: 3500, current: 1450, accountId: 'acc_nu', color: '#0ea5e9' }
+        );
+        db.categories.push(
+          { id: 'cat_mer', userId: uid, name: 'Mercado', color: '#ef4444' },
+          { id: 'cat_tra', userId: uid, name: 'Transporte', color: '#f97316' },
+          { id: 'cat_rou', userId: uid, name: 'Roupa', color: '#ec4899' },
+          { id: 'cat_laz', userId: uid, name: 'Lazer', color: '#8b5cf6' },
+          { id: 'cat_sal', userId: uid, name: 'Salário', color: '#16a34a' }
+        );
+        const y = curYear, m = curMonth;
+        db.transactions.push(
+          { id: 't_d1', userId: uid, type: 'income', category: 'Salário', description: 'Salário mensal', location: 'Empresa', method: 'Pix', accountId: 'acc_nu', amount: 3500, year: y, month: m, status: 'pago' },
+          { id: 't_d2', userId: uid, type: 'expense', category: 'Mercado', description: 'Compras da semana', location: 'Atacadão', method: 'Débito', accountId: 'acc_nu', amount: 420, year: y, month: m, status: 'pago' },
+          { id: 't_d4', userId: uid, type: 'expense', category: 'Lazer', description: 'Cinema e pipoca', location: 'Shopping', method: 'Pix', accountId: 'acc_in', amount: 110, year: y, month: m, status: 'pago' },
+          { id: 't_d5', userId: uid, type: 'future', category: 'Assinatura', description: 'Internet residencial', location: 'Operadora', method: 'Boleto', accountId: 'acc_it', dueDate: `${y}-${String(m).padStart(2,'0')}-28`, amount: 120, year: y, month: m, status: 'pendente' }
+        );
+      }
+      ensureDemoInstallments(db, uid, curYear, curMonth);
+      saveDB(db);
+      safeStorage.set(SESSION_KEY, user.id);
+      initApp(user);
+    }
+
+    function logout() { safeStorage.remove(SESSION_KEY); location.reload(); }
+    function toggleSidebar(open) {
+      document.getElementById('sidebar').classList.toggle('open', open);
+      document.getElementById('sidebar-overlay').classList.toggle('open', open);
+    }
+
+    function showTab(name, btn) {
+      ['home', 'add', 'charts', 'accounts', 'cards', 'goals', 'categories', 'bot'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+      document.querySelectorAll('.side-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      toggleSidebar(false);
+      if (name === 'add') updateInstallmentPreview();
+      if (name === 'charts') setTimeout(renderCharts, 50);
+    }
+
+    function initApp(user) {
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      document.getElementById('welcome-user').textContent = 'Olá, ' + user.name + '!';
+      document.getElementById('wa-label').textContent = user.phone ? `${user.country || '+55'} (${user.area || ''}) ${user.phone}` : 'WhatsApp não informado';
+      document.getElementById('prof-country').value = user.country || safeStorage.get(LAST_COUNTRY_KEY) || '+55';
+      document.getElementById('prof-area').value = user.area || safeStorage.get(LAST_AREA_KEY) || '';
+      document.getElementById('prof-phone').value = user.phone || '';
+      renderDashboard();
+    }
+
+    function saveProfilePhone() {
+      const user = getSessionUser();
+      if (!user) return;
+      const db = loadDB();
+      const u = db.users.find(x => x.id === user.id);
+      u.country = document.getElementById('prof-country').value;
+      u.area = document.getElementById('prof-area').value.replace(/\D/g, '');
+      u.phone = document.getElementById('prof-phone').value.replace(/\D/g, '');
+      safeStorage.set(LAST_COUNTRY_KEY, u.country);
+      if (u.area) safeStorage.set(LAST_AREA_KEY, u.area);
+      saveDB(db);
+      document.getElementById('wa-label').textContent = u.phone ? `${u.country} (${u.area}) ${u.phone}` : 'WhatsApp não informado';
+      showToast('WhatsApp salvo!');
+    }
+
+    function changeMonth(delta) {
+      const next = addMonths(curYear, curMonth, delta);
+      curYear = next.year; curMonth = next.month;
+      renderDashboard();
+      if (!document.getElementById('tab-charts').classList.contains('hidden')) setTimeout(renderCharts, 50);
+    }
+
+    function setFilter(f) {
+      statusFilter = f;
+      ['all', 'pendente', 'pago'].forEach(k => document.getElementById('flt-' + k).classList.toggle('active', k === f));
+      renderDashboard();
+    }
+
+    function updateFormFields() {
+      const t = document.getElementById('tx-type').value;
+      document.getElementById('card-fields').classList.toggle('hidden', t !== 'card');
+      document.getElementById('payment-fields').classList.toggle('hidden', t === 'card');
+      document.getElementById('future-fields').classList.toggle('hidden', t !== 'future');
+      document.getElementById('saving-fields').classList.toggle('hidden', t !== 'saving');
+      if (t === 'card') updateInstallmentPreview();
+    }
+
+    function getCardStartMonth(card, autoRollover) {
+      let offset = 0;
+      if (autoRollover && card && Number(card.closeDay) > 0) {
+        const todayDay = new Date().getDate();
+        if (todayDay >= Number(card.closeDay)) offset = 1;
+      }
+      return addMonths(curYear, curMonth, offset);
+    }
+
+    function updateInstallmentPreview() {
+      const user = getSessionUser();
+      const box = document.getElementById('inst-preview');
+      if (!user || !box) return;
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const n = Math.max(1, parseInt(document.getElementById('tx-installments').value, 10) || 1);
+      const cardId = document.getElementById('tx-card').value;
+      const autoRollover = document.getElementById('tx-auto-rollover').checked;
+      const card = loadDB().cards.find(c => c.id === cardId);
+      const firstRef = getCardStartMonth(card, autoRollover);
+      const firstLabel = `${String(firstRef.month).padStart(2,'0')}/${firstRef.year}`;
+      if (!amount || amount <= 0) {
+        box.textContent = `1ª parcela prevista para ${firstLabel}. Informe o valor total para calcular.`;
+        return;
+      }
+      const monthly = Math.round((amount / n) * 100) / 100;
+      box.innerHTML = `<strong>Total:</strong> ${brl(amount)} • <strong>Parcela mensal:</strong> ${brl(monthly)}/mês (${n}x)<br/>1ª parcela em <strong>${firstLabel}</strong>${autoRollover && card ? ` (fechamento dia ${card.closeDay})` : ''}.`;
+    }
+
+    function getAccountBalance(db, acc) {
+      let bal = Number(acc.initialBalance || 0);
+      db.transactions.filter(t => t.userId === acc.userId).forEach(t => {
+        if (t.type === 'income' && t.accountId === acc.id) bal += Number(t.amount);
+        if ((t.type === 'expense' || t.type === 'future' || t.type === 'saving') && t.accountId === acc.id && t.status === 'pago') bal -= Number(t.amount);
+        if (t.type === 'transfer_out' && t.accountId === acc.id) bal -= Number(t.amount);
+        if (t.type === 'transfer_in' && t.accountId === acc.id) bal += Number(t.amount);
+      });
+      return bal;
+    }
+
+    function payCardInvoice(cardId, markPaid) {
+      const user = getSessionUser();
+      if (!user) return;
+      const db = loadDB();
+      let changed = 0;
+      db.transactions.forEach(t => {
+        if (t.userId === user.id && t.type === 'card' && t.cardId === cardId && t.year === curYear && t.month === curMonth) {
+          const targetStatus = markPaid ? 'pago' : 'pendente';
+          if (t.status !== targetStatus) { t.status = targetStatus; changed++; }
+        }
+      });
+      saveDB(db);
+      renderDashboard();
+      showToast(changed ? (markPaid ? 'Fatura do cartão marcada como paga!' : 'Fatura reaberta!') : 'Nenhum lançamento alterado.');
+    }
+
+    function renderDashboard() {
+      const user = getSessionUser();
+      if (!user) return;
+      const db = loadDB();
+      document.getElementById('month-label').textContent = `${String(curMonth).padStart(2,'0')}/${curYear}`;
+
+      const accounts = db.accounts.filter(a => a.userId === user.id);
+      const cards = db.cards.filter(c => c.userId === user.id);
+      const goals = db.goals.filter(g => g.userId === user.id);
+      const cats = db.categories.filter(c => c.userId === user.id);
+      const txs = db.transactions.filter(t => t.userId === user.id && t.year === curYear && t.month === curMonth && !String(t.type).startsWith('transfer_'));
+
+      const totals = { income: 0, expense: 0, card: 0, future: 0, saving: 0 };
+      const cardTotals = {};
+      const cardPending = {};
+      txs.forEach(t => {
+        totals[t.type] = (totals[t.type] || 0) + Number(t.amount);
+        if (t.type === 'card' && t.cardId) {
+          cardTotals[t.cardId] = (cardTotals[t.cardId] || 0) + Number(t.amount);
+          if (t.status === 'pendente') cardPending[t.cardId] = (cardPending[t.cardId] || 0) + Number(t.amount);
+        }
+      });
+      document.getElementById('stat-balance').textContent = brl(totals.income - totals.expense - totals.card - totals.future - totals.saving);
+      document.getElementById('stat-income').textContent = brl(totals.income);
+      document.getElementById('stat-expense').textContent = brl(totals.expense);
+      document.getElementById('stat-card').textContent = brl(totals.card);
+      document.getElementById('stat-fut-sav').textContent = brl(totals.future + totals.saving);
+
+      const pCount = txs.filter(t => t.status === 'pendente').length;
+      const gCount = txs.filter(t => t.status === 'pago').length;
+      document.getElementById('flt-all').textContent = `Todos (${txs.length})`;
+      document.getElementById('flt-pendente').textContent = `Pendentes (${pCount})`;
+      document.getElementById('flt-pago').textContent = `Pagos (${gCount})`;
+
+      const filtered = statusFilter === 'all' ? txs : txs.filter(t => t.status === statusFilter);
+      document.getElementById('tx-list').innerHTML = filtered.length ? filtered.slice().reverse().map(t => {
+        const card = cards.find(c => c.id === t.cardId);
+        const acc = accounts.find(a => a.id === t.accountId);
+        const catObj = cats.find(c => c.name === t.category);
+        const color = catObj ? catObj.color : '#64748b';
+        const title = t.description ? `${t.category || 'Geral'} — ${t.description}` : (t.category || t.location || 'Lançamento');
+        const sub = [t.location ? `📍 ${t.location}` : '', t.type === 'card' ? `💳 ${card ? card.name : 'Cartão'}` : `${t.method || t.type}${acc ? ' • ' + acc.name : ''}`, t.dueDate ? `Venc. ${t.dueDate}` : ''].filter(Boolean).join(' • ');
+        const isInst = t.instTotal > 1;
+        const totalCalc = t.totalAmount || (isInst ? t.amount * t.instTotal : t.amount);
+        return `
+          <div class="row">
+            <div>
+              <span class="dot" style="background:${color}"></span><strong>${title}</strong>
+              ${isInst ? `<span class="badge">${t.instNum}/${t.instTotal}</span>` : ''}
+              <div class="muted" style="font-size:12px;">${sub}</div>
+            </div>
+            <div style="text-align:right; white-space:nowrap;">
+              <strong>${brl(t.amount)}${isInst ? '/mês' : ''}</strong>
+              ${isInst ? `<div class="muted" style="font-size:11px;">Total: ${brl(totalCalc)}</div>` : ''}
+              <button class="badge ${t.status}" style="border:none; cursor:pointer; width:auto; margin-top:4px;" onclick="toggleTx('${t.id}')">${t.status}</button>
+              <button class="small danger" onclick="deleteTx('${t.id}')">×</button>
+            </div>
+          </div>
+        `;
+      }).join('') : '<p class="muted">Nenhum lançamento encontrado neste filtro.</p>';
+
+      const accOpts = accounts.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+      document.getElementById('tx-account').innerHTML = accOpts;
+      document.getElementById('tr-from').innerHTML = accOpts;
+      document.getElementById('tr-to').innerHTML = accOpts;
+      document.getElementById('new-goal-acc').innerHTML = `<option value="">Sem vínculo de banco</option>` + accOpts;
+      document.getElementById('tx-card').innerHTML = cards.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      document.getElementById('tx-goal').innerHTML = goals.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+      document.getElementById('tx-cat').innerHTML = cats.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+
+      document.getElementById('accounts-list').innerHTML = accounts.length ? accounts.map(a => {
+        const bal = getAccountBalance(db, a);
+        return `<div class="row"><div><span class="dot" style="background:${a.color}"></span><strong>${a.name}</strong><div class="muted" style="font-size:12px;">Inicial: ${brl(a.initialBalance)}</div></div><strong style="color:${bal >= 0 ? 'var(--green)' : 'var(--red)'}">${brl(bal)}</strong></div>`;
+      }).join('') : '<p class="muted">Nenhuma conta cadastrada.</p>';
+
+      document.getElementById('cards-list').innerHTML = cards.length ? cards.map(c => {
+        const total = cardTotals[c.id] || 0;
+        const pending = cardPending[c.id] || 0;
+        const statusBadge = total === 0 ? '<span class="badge">Sem fatura</span>' : (pending > 0 ? `<span class="badge pendente">pendente (${brl(pending)})</span>` : '<span class="badge pago">fatura paga</span>');
+        return `
+          <div class="row">
+            <div>
+              <span class="dot" style="background:${c.color}"></span><strong>${c.name}</strong> ${statusBadge}
+              <div class="muted" style="font-size:12px;">Limite: ${brl(c.limit)} • Fecha ${c.closeDay} • Vence ${c.dueDay}</div>
+            </div>
+            <div style="text-align:right; white-space:nowrap;">
+              <strong style="color:var(--purple)">${brl(total)}</strong><br/>
+              ${pending > 0 ? `<button class="demo small" style="margin-top:4px;" onclick="payCardInvoice('${c.id}', true)">Pagar fatura</button>` : (total > 0 ? `<button class="secondary small" style="margin-top:4px;" onclick="payCardInvoice('${c.id}', false)">Reabrir fatura</button>` : '')}
+            </div>
+          </div>
+        `;
+      }).join('') : '<p class="muted">Nenhum cartão cadastrado.</p>';
+
+      document.getElementById('goals-list').innerHTML = goals.length ? goals.map(g => {
+        const pct = g.target > 0 ? Math.min(100, Math.round((g.current / g.target) * 100)) : 0;
+        const linkAcc = accounts.find(a => a.id === g.accountId);
+        return `
+          <div class="row" style="display:block;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <span class="dot" style="background:${g.color || '#16a34a'}"></span><strong>${g.name}</strong>
+                ${linkAcc ? `<span class="badge" style="background:${linkAcc.color}22; color:${linkAcc.color}">${linkAcc.name}</span>` : ''}
+                <div class="muted" style="font-size:12px;">Meta: ${brl(g.target)} (${pct}%)</div>
+              </div>
+              <strong style="color:${g.color || 'var(--green)'}">${brl(g.current)}</strong>
+            </div>
+            <div class="progress-bg"><div class="progress-fill" style="width:${pct}%; background:${g.color || '#16a34a'}"></div></div>
+            <div class="grid-3" style="align-items:center;">
+              <input id="gval-${g.id}" type="number" step="0.01" placeholder="Valor exato (R$)" style="margin:0;" />
+              <select style="margin:0;" onchange="updateGoalAccount('${g.id}', this.value)">
+                <option value="">Sem vínculo de banco</option>
+                ${accounts.map(a => `<option value="${a.id}" ${a.id === g.accountId ? 'selected' : ''}>${a.name}</option>`).join('')}
+              </select>
+              <div style="display:flex; gap:6px;">
+                <button class="demo small" style="flex:1; padding:10px 6px;" onclick="moveGoal('${g.id}', 1)">Depositar</button>
+                <button class="danger small" style="flex:1; padding:10px 6px;" onclick="moveGoal('${g.id}', -1)">Resgatar</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') : '<p class="muted">Nenhuma meta criada.</p>';
+
+      document.getElementById('cats-list').innerHTML = cats.map(c => `
+        <span class="badge" style="background:${c.color}20; color:${c.color}; font-size:13px; padding:6px 10px;">
+          <span class="dot" style="background:${c.color}; width:8px; height:8px;"></span>${c.name}
+          <button onclick="deleteCategory('${c.id}')" style="border:none; background:transparent; color:inherit; cursor:pointer; font-weight:800; padding:0 0 0 4px; width:auto; margin:0;">×</button>
+        </span>
+      `).join('');
+      updateInstallmentPreview();
+    }
+
+    function updateGoalAccount(goalId, accountId) {
+      const db = loadDB();
+      const g = db.goals.find(x => x.id === goalId);
+      if (g) { g.accountId = accountId; saveDB(db); renderDashboard(); showToast('Vínculo atualizado!'); }
+    }
+
+    function moveGoal(goalId, dir) {
+      const input = document.getElementById('gval-' + goalId);
+      const val = parseFloat(input.value);
+      if (!val || val <= 0) { showToast('Digite um valor maior que zero.'); input.focus(); return; }
+      const db = loadDB();
+      const g = db.goals.find(x => x.id === goalId);
+      if (!g) return;
+      g.current = Math.max(0, Number(g.current || 0) + (dir * val));
+      saveDB(db); renderDashboard();
+      showToast(dir > 0 ? `Depositado ${brl(val)}!` : `Resgatado ${brl(val)}!`);
+    }
+
+    function saveTransaction() {
+      const user = getSessionUser();
+      if (!user) return;
+      const type = document.getElementById('tx-type').value;
+      const category = document.getElementById('tx-cat').value || 'Geral';
+      const desc = document.getElementById('tx-desc').value.trim();
+      const location = document.getElementById('tx-location').value.trim();
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      if (!amount || amount <= 0) { showToast('Informe um valor maior que zero.'); return; }
+      if (!location) { showToast('Informe Onde / Loja / Local.'); document.getElementById('tx-location').focus(); return; }
+
+      const db = loadDB();
+      if (type === 'card') {
+        const cardId = document.getElementById('tx-card').value;
+        const card = db.cards.find(c => c.id === cardId);
+        const autoRollover = document.getElementById('tx-auto-rollover').checked;
+        const startRef = getCardStartMonth(card, autoRollover);
+        const n = Math.max(1, parseInt(document.getElementById('tx-installments').value, 10) || 1);
+        const part = Math.round((amount / n) * 100) / 100;
+        const groupId = 'grp_' + Date.now();
+        for (let i = 0; i < n; i++) {
+          const ref = addMonths(startRef.year, startRef.month, i);
+          db.transactions.push({
+            id: 't_' + Date.now() + '_' + i, groupId, userId: user.id, type: 'card', category,
+            description: desc, location, method: 'Crédito', cardId, instNum: i + 1, instTotal: n,
+            amount: part, totalAmount: amount, year: ref.year, month: ref.month, status: 'pendente'
+          });
+        }
+      } else {
+        const method = document.getElementById('tx-method').value;
+        const accountId = document.getElementById('tx-account').value;
+        const dueDate = type === 'future' ? (document.getElementById('tx-due').value || '') : '';
+        let y = curYear, m = curMonth;
+        if (type === 'future' && dueDate) { const p = dueDate.split('-'); y = parseInt(p[0], 10); m = parseInt(p[1], 10); }
+        db.transactions.push({
+          id: 't_' + Date.now(), userId: user.id, type, category, description: desc, location,
+          method, accountId, amount, year: y, month: m, dueDate, status: type === 'future' ? 'pendente' : 'pago'
+        });
+        if (type === 'saving') {
+          const g = db.goals.find(x => x.id === document.getElementById('tx-goal').value);
+          if (g) g.current = Number(g.current || 0) + amount;
+        }
+      }
+      saveDB(db);
+      document.getElementById('tx-desc').value = '';
+      document.getElementById('tx-location').value = '';
+      document.getElementById('tx-amount').value = '';
+      showToast('Lançamento salvo!');
+      renderDashboard();
+      showTab('home', document.querySelector('.side-btn[data-tab="home"]'));
+    }
+
+    function toggleTx(id) {
+      const db = loadDB();
+      const t = db.transactions.find(x => x.id === id);
+      if (t) { t.status = t.status === 'pendente' ? 'pago' : 'pendente'; saveDB(db); renderDashboard(); }
+    }
+
+    function deleteTx(id) {
+      const db = loadDB();
+      db.transactions = db.transactions.filter(x => x.id !== id);
+      saveDB(db); renderDashboard();
+    }
+
+    function addAccount() {
+      const user = getSessionUser();
+      const name = document.getElementById('new-acc-name').value.trim();
+      if (!name || !user) return;
+      const db = loadDB();
+      db.accounts.push({ id: 'a_' + Date.now(), userId: user.id, name, initialBalance: parseFloat(document.getElementById('new-acc-bal').value) || 0, color: document.getElementById('new-acc-color').value });
+      saveDB(db); document.getElementById('new-acc-name').value = ''; document.getElementById('new-acc-bal').value = '';
+      showToast('Conta adicionada!'); renderDashboard();
+    }
+
+    function doTransfer() {
+      const user = getSessionUser();
+      const from = document.getElementById('tr-from').value, to = document.getElementById('tr-to').value;
+      const amount = parseFloat(document.getElementById('tr-amount').value);
+      if (!user || !from || !to || from === to || !amount || amount <= 0) { showToast('Selecione contas diferentes e um valor válido.'); return; }
+      const db = loadDB();
+      db.transactions.push(
+        { id: 'tr1_' + Date.now(), userId: user.id, type: 'transfer_out', accountId: from, amount, year: curYear, month: curMonth, status: 'pago' },
+        { id: 'tr2_' + Date.now(), userId: user.id, type: 'transfer_in', accountId: to, amount, year: curYear, month: curMonth, status: 'pago' }
+      );
+      saveDB(db); document.getElementById('tr-amount').value = ''; showToast('Transferência realizada!'); renderDashboard();
+    }
+
+    function addCard() {
+      const user = getSessionUser();
+      const name = document.getElementById('new-card-name').value.trim();
+      if (!name || !user) return;
+      const db = loadDB();
+      db.cards.push({ id: 'c_' + Date.now(), userId: user.id, name, limit: parseFloat(document.getElementById('new-card-limit').value) || 0, closeDay: parseInt(document.getElementById('new-card-close').value, 10) || 5, dueDay: parseInt(document.getElementById('new-card-due').value, 10) || 12, color: document.getElementById('new-card-color').value });
+      saveDB(db); document.getElementById('new-card-name').value = ''; document.getElementById('new-card-limit').value = '';
+      showToast('Cartão adicionado!'); renderDashboard();
+    }
+
+    function addGoal() {
+      const user = getSessionUser();
+      const name = document.getElementById('new-goal-name').value.trim();
+      if (!name || !user) return;
+      const db = loadDB();
+      db.goals.push({ id: 'g_' + Date.now(), userId: user.id, name, target: parseFloat(document.getElementById('new-goal-target').value) || 0, current: 0, accountId: document.getElementById('new-goal-acc').value, color: document.getElementById('new-goal-color').value });
+      saveDB(db); document.getElementById('new-goal-name').value = ''; document.getElementById('new-goal-target').value = '';
+      showToast('Meta criada!'); renderDashboard();
+    }
+
+    function addCategory() {
+      const user = getSessionUser();
+      const name = document.getElementById('new-cat-name').value.trim();
+      if (!name || !user) return;
+      const db = loadDB();
+      db.categories.push({ id: 'cat_' + Date.now(), userId: user.id, name, color: document.getElementById('new-cat-color').value });
+      saveDB(db); document.getElementById('new-cat-name').value = ''; showToast('Categoria adicionada!'); renderDashboard();
+    }
+
+    function deleteCategory(id) { const db = loadDB(); db.categories = db.categories.filter(c => c.id !== id); saveDB(db); renderDashboard(); }
+
+    function renderFallbackBars(containerId, items) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const max = Math.max(...items.map(i => Number(i.value) || 0), 1);
+      if (!items.length || items.every(i => !i.value)) {
+        el.innerHTML = '<p class="muted" style="margin:6px 0 0;">Sem dados no período.</p>';
+        return;
+      }
+      el.innerHTML = items.map(i => {
+        const pct = Math.max(2, Math.round((Number(i.value) / max) * 100));
+        return `<div class="fb-bar-row"><div class="fb-bar-head"><span>${i.label}</span><strong>${brl(i.value)}</strong></div><div class="fb-bar-track"><div class="fb-bar-fill" style="width:${pct}%; background:${i.color || '#1a73e8'}"></div></div></div>`;
+      }).join('');
+    }
+
+    function renderCharts() {
+      const user = getSessionUser();
+      if (!user) return;
+      const db = loadDB();
+      const txs = db.transactions.filter(t => t.userId === user.id && t.year === curYear && t.month === curMonth && !String(t.type).startsWith('transfer_'));
+      const cats = db.categories.filter(c => c.userId === user.id);
+      const cards = db.cards.filter(c => c.userId === user.id);
+      const hasChart = typeof Chart !== 'undefined';
+
+      const catMap = {};
+      txs.filter(t => t.type !== 'income').forEach(t => { const k = t.category || 'Outros'; catMap[k] = (catMap[k] || 0) + Number(t.amount); });
+      const catEntries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+      const catItems = catEntries.map(([label, value]) => ({ label, value, color: (cats.find(c => c.name === label) || {}).color || '#1a73e8' }));
+      renderFallbackBars('fb-cat', catItems);
+
+      const metMap = {};
+      txs.filter(t => t.type !== 'income').forEach(t => { const k = t.method || (t.type === 'card' ? 'Crédito' : 'Outros'); metMap[k] = (metMap[k] || 0) + Number(t.amount); });
+      const metColors = ['#0ea5e9', '#16a34a', '#7c3aed', '#f97316', '#ef4444'];
+      const metItems = Object.entries(metMap).map(([label, value], i) => ({ label, value, color: metColors[i % metColors.length] }));
+      renderFallbackBars('fb-method', metItems);
+
+      const sumT = (arr, tp) => arr.filter(t => t.type === tp).reduce((a, b) => a + Number(b.amount), 0);
+      const distItems = [
+        { label: 'Mensais', value: sumT(txs, 'expense'), color: '#dc2626' },
+        { label: 'Cartões', value: sumT(txs, 'card'), color: '#7c3aed' },
+        { label: 'Futuros', value: sumT(txs, 'future'), color: '#d97706' },
+        { label: 'Poupança', value: sumT(txs, 'saving'), color: '#16a34a' }
+      ];
+      renderFallbackBars('fb-pie', distItems);
+
+      const cardItems = cards.map(c => ({ label: c.name, value: txs.filter(t => t.type === 'card' && t.cardId === c.id).reduce((a, b) => a + Number(b.amount), 0), color: c.color || '#7c3aed' }));
+      renderFallbackBars('fb-cards', cardItems);
+
+      const mLabels = [], mInc = [], mOut = [], mItems = [];
+      for (let i = -5; i <= 0; i++) {
+        const ref = addMonths(curYear, curMonth, i);
+        const lbl = `${String(ref.month).padStart(2,'0')}/${String(ref.year).slice(-2)}`;
+        mLabels.push(lbl);
+        const mTxs = db.transactions.filter(t => t.userId === user.id && t.year === ref.year && t.month === ref.month);
+        const inc = sumT(mTxs, 'income');
+        const out = sumT(mTxs, 'expense') + sumT(mTxs, 'card') + sumT(mTxs, 'future');
+        mInc.push(inc); mOut.push(out);
+        mItems.push({ label: `${lbl} (Entradas)`, value: inc, color: '#16a34a' });
+      }
+      renderFallbackBars('fb-months', mItems.slice(-3));
+
+      if (!hasChart) return;
+      const destroy = k => { if (charts[k]) charts[k].destroy(); };
+      destroy('cat');
+      charts.cat = new Chart(document.getElementById('chart-cat'), { type: 'bar', data: { labels: catItems.map(i => i.label), datasets: [{ label: 'Gasto (R$)', data: catItems.map(i => i.value), backgroundColor: catItems.map(i => i.color), borderRadius: 6 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false } });
+      destroy('method');
+      charts.method = new Chart(document.getElementById('chart-method'), { type: 'doughnut', data: { labels: metItems.map(i => i.label), datasets: [{ data: metItems.map(i => i.value), backgroundColor: metItems.map(i => i.color) }] }, options: { responsive: true, maintainAspectRatio: false } });
+      destroy('pie');
+      charts.pie = new Chart(document.getElementById('chart-pie'), { type: 'doughnut', data: { labels: distItems.map(i => i.label), datasets: [{ data: distItems.map(i => i.value), backgroundColor: distItems.map(i => i.color) }] }, options: { responsive: true, maintainAspectRatio: false } });
+      destroy('cards');
+      charts.cards = new Chart(document.getElementById('chart-cards'), { type: 'bar', data: { labels: cardItems.map(i => i.label), datasets: [{ label: 'Fatura (R$)', data: cardItems.map(i => i.value), backgroundColor: cardItems.map(i => i.color), borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false } });
+      destroy('months');
+      charts.months = new Chart(document.getElementById('chart-months'), { type: 'bar', data: { labels: mLabels, datasets: [{ label: 'Receitas', data: mInc, backgroundColor: '#16a34a', borderRadius: 5 }, { label: 'Saídas', data: mOut, backgroundColor: '#dc2626', borderRadius: 5 }] }, options: { responsive: true, maintainAspectRatio: false } });
+    }
+
+    function quickBot(cmd) { document.getElementById('bot-input').value = cmd; sendBot(); }
+    function sendBot() {
+      const input = document.getElementById('bot-input');
+      const text = input.value.trim();
+      if (!text) return;
+      const chat = document.getElementById('bot-chat');
+      chat.innerHTML += `<div class="msg user">${text}</div>`;
+      input.value = '';
+      chat.innerHTML += `<div class="msg bot">${processBot(text)}</div>`;
+      chat.scrollTop = chat.scrollHeight;
+      renderDashboard();
+    }
+
+    function processBot(text) {
+      const user = getSessionUser();
+      const lower = text.trim().toLowerCase();
+      const db = loadDB();
+      if (['ajuda', 'oi', 'olá', 'menu'].includes(lower)) return 'Comandos:\n• pix 50 Nubank mercado\n• cartao Nubank 300 3x fone\n• resumo';
+      if (lower === 'resumo') {
+        const txs = db.transactions.filter(t => t.userId === user.id && t.year === curYear && t.month === curMonth);
+        const sum = tp => txs.filter(t => t.type === tp).reduce((a, b) => a + Number(b.amount), 0);
+        return `Resumo ${String(curMonth).padStart(2,'0')}/${curYear}:\n• Receitas: ${brl(sum('income'))}\n• Gastos: ${brl(sum('expense'))}\n• Cartões: ${brl(sum('card'))}`;
+      }
+      let m = text.match(/^(pix|debito|d[eé]bito)\s+([\d.,]+)\s+(\S+)\s+(.+)$/i);
+      if (m) {
+        const val = parseFloat(m[2].replace(',', '.'));
+        const acc = db.accounts.find(a => a.userId === user.id && a.name.toLowerCase() === m[3].toLowerCase()) || db.accounts.find(a => a.userId === user.id);
+        db.transactions.push({ id: 't_' + Date.now(), userId: user.id, type: 'expense', category: 'Geral', description: '', location: m[4], method: m[1], accountId: acc ? acc.id : '', amount: val, year: curYear, month: curMonth, status: 'pago' });
+        saveDB(db);
+        return `Lançado ${m[1].toUpperCase()} de ${brl(val)} (${acc ? acc.name : ''}) em ${m[4]}.`;
+      }
+      m = text.match(/^cart[aã]o\s+(\S+)\s+([\d.,]+)\s+(\d+)x\s+(.+)$/i);
+      if (m) {
+        const val = parseFloat(m[2].replace(',', '.')), n = parseInt(m[3], 10);
+        const card = db.cards.find(c => c.userId === user.id && c.name.toLowerCase() === m[1].toLowerCase()) || db.cards.find(c => c.userId === user.id);
+        const startRef = getCardStartMonth(card, true);
+        const grp = 'grp_' + Date.now();
+        for (let i = 0; i < n; i++) {
+          const ref = addMonths(startRef.year, startRef.month, i);
+          db.transactions.push({ id: 't_' + Date.now() + '_' + i, groupId: grp, userId: user.id, type: 'card', category: 'Geral', description: m[4], location: m[4], method: 'Crédito', cardId: card ? card.id : '', instNum: i + 1, instTotal: n, amount: Math.round((val / n) * 100) / 100, totalAmount: val, year: ref.year, month: ref.month, status: 'pendente' });
+        }
+        saveDB(db);
+        return `Compra no cartão ${card ? card.name : m[1]}: Total ${brl(val)} em ${n}x de ${brl(val / n)}/mês.`;
+      }
+      return "Não entendi. Envie 'ajuda'.";
+    }
+
+    function exportBackup() {
+      const blob = new Blob([safeStorage.get(DB_KEY) || '{}'], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'financasbot_backup.json';
+      a.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try { JSON.parse(e.target.result); safeStorage.set(DB_KEY, e.target.result); showToast('Backup restaurado!'); renderDashboard(); }
+        catch { showToast('Arquivo JSON inválido.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    const lastCountry = safeStorage.get(LAST_COUNTRY_KEY);
+    if (lastCountry) document.getElementById('auth-country').value = lastCountry;
+    const lastArea = safeStorage.get(LAST_AREA_KEY);
+    if (lastArea) document.getElementById('auth-area').value = lastArea;
+
+    const activeUser = getSessionUser();
+    if (activeUser) initApp(activeUser);
+  </script>
+</body>
+</html>
